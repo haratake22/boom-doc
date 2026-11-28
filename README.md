@@ -84,4 +84,6 @@ docs: document the commit message convention
 
 boom-docディレクトリで `npm ci`、`npx playwright install chromium`、`npm test` を順に実行すると、配布ファイルを別プロジェクトに導入して生成・更新・出力を検証します。
 
+生成・更新処理の性能は `go test -run '^$' -bench BenchmarkGenerateUpdate ./internal/manual` で測定します。画像10・200・1000枚の手動編集済みマニュアルに対し、変更なし・画像1枚の変更・全画像の変更の3通りについて、実行記録の読み込みからMarkdownの保存までの時間とGoのピークヒープ（`peak-heap-MiB`）を表示します。Playwrightの実行時間は含みません。
+
 [MIT License](LICENSE)
