@@ -31,6 +31,16 @@ test('設定の保存', async ({ page, manualStep }) => {
 });
 ```
 
+スクリーンショットは画面全体をそのまま保存し、`assets/` からマニュアルやHTML・PDF・Wordに入ります。テストには実在の個人情報やパスワードを使わないでください。表示が避けられない要素は、第3引数の `mask` で塗りつぶしてから撮影できます。
+
+```ts
+await manualStep('ログインします。', () => page.getByRole('button', { name: 'ログイン' }).click(), {
+  mask: [page.getByLabel('メールアドレス')],
+});
+```
+
+テスト名と手順名に含まれる改行などの制御文字は、空白に置き換えてMarkdownに出力します。
+
 ## 生成と更新
 
 ```sh
