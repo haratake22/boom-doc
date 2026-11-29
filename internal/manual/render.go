@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"unicode"
 )
 
 type chapter struct {
@@ -44,6 +45,17 @@ func hashImages(chapters []chapter, workers int) {
 	}
 	close(jobs)
 	wg.Wait()
+}
+
+// oneLine keeps a test or step title on its own Markdown line, so a newline or
+// another control character in a title cannot add headings or break the list.
+func oneLine(title string) string {
+	return strings.TrimSpace(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || r == ' ' || r == ' ' {
+			return ' '
+		}
+		return r
+	}, title))
 }
 
 func orderChapters(chapters []chapter, order []string) error {
@@ -97,7 +109,7 @@ func generate(record, directory string, order []string) error {
 	var md strings.Builder
 	md.WriteString("# 操作マニュアル\n")
 	for _, c := range chapters {
-		fmt.Fprintf(&md, "\n## %s\n", c.Title)
+		fmt.Fprintf(&md, "\n## %s\n", oneLine(c.Title))
 		for _, s := range c.Steps {
 			name := s.filename
 			path := filepath.Join(assets, name)
@@ -108,7 +120,7 @@ func generate(record, directory string, order []string) error {
 			} else if err != nil {
 				return err
 			}
-			fmt.Fprintf(&md, "\n1. %s\n\n   ![操作後の画面](assets/%s)\n", s.Title, name)
+			fmt.Fprintf(&md, "\n1. %s\n\n   ![操作後の画面](assets/%s)\n", oneLine(s.Title), name)
 		}
 	}
 	return saveDraft(directory, md.String())

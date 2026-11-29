@@ -106,3 +106,30 @@ func BenchmarkHashImages(b *testing.B) {
 		})
 	}
 }
+
+func TestTitlesStayOnOneLine(t *testing.T) {
+	dir := t.TempDir()
+	record := filepath.Join(dir, "run.json")
+	data, err := json.Marshal([]chapter{{Title: "A\n\n## Injected", Steps: []step{{Title: "Save\r\n\n# Fake\u2028heading\t", Image: []byte("x")}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(record, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := generate(record, dir, nil); err != nil {
+		t.Fatal(err)
+	}
+	manual, err := os.ReadFile(filepath.Join(dir, "manual.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []string{"\n## A  ## Injected\n", "\n1. Save   # Fake heading\n"} {
+		if !bytes.Contains(manual, []byte(line)) {
+			t.Fatalf("missing %q in\n%s", line, manual)
+		}
+	}
+	if bytes.Count(manual, []byte("\n#")) != 1 {
+		t.Fatalf("a title added a heading:\n%s", manual)
+	}
+}
