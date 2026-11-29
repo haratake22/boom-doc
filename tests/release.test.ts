@@ -26,13 +26,14 @@ test('install the packed CLI, generate, update and export a consumer manual', as
       const label = process.env.LABEL;
       test.skip(process.env.RUN_MODE === 'skip');
       await page.setContent('<button style="color:' + (process.env.BUTTON_COLOR ?? 'black') + '">' + label + '</button>');
-      await manualStep(label, () => page.getByRole('button', {name:label}).click());
+      const button = page.getByRole('button', {name:label});
+      await manualStep(label, () => button.click(), process.env.MASK ? {mask:[button]} : undefined);
       if (process.env.RUN_MODE === 'fail' || (process.env.RUN_MODE === 'retry' && info.retry === 0))
         throw Error('Simulated failed attempt');
     });`);
-  const cli = (args: string[], label='Save', mode='normal', color='black') => execFileSync(process.execPath, [npmPath, 'exec', '--offline', '--', 'boom-doc', ...args],
-    {cwd:dir, env:{...process.env, LABEL:label, RUN_MODE:mode, BUTTON_COLOR:color}, stdio:'pipe'});
-  const generate = (label = 'Save', mode = 'normal', color = 'black') => cli(['generate','playwright.config.ts','manual'],label,mode,color);
+  const cli = (args: string[], label='Save', mode='normal', color='black', extra: Record<string, string> = {}) => execFileSync(process.execPath, [npmPath, 'exec', '--offline', '--', 'boom-doc', ...args],
+    {cwd:dir, env:{...process.env, LABEL:label, RUN_MODE:mode, BUTTON_COLOR:color, ...extra}, stdio:'pipe'});
+  const generate = (label = 'Save', mode = 'normal', color = 'black', extra: Record<string, string> = {}) => cli(['generate','playwright.config.ts','manual'],label,mode,color,extra);
   const path = join(dir,'manual/manual.md');
   const read = (p: string) => readFileSync(p,'utf8');
   writeFileSync(join(dir,'order.json'), JSON.stringify(['Settings']));
@@ -104,6 +105,14 @@ test('install the packed CLI, generate, update and export a consumer manual', as
     assert.throws(() => readFileSync(missing), /ENOENT/);
     writeFileSync(missing, content);
   }
+
+  // A masked element does not reach the screenshot: changing only its color keeps the image.
+  generate('Save','normal','black',{MASK:'1'});
+  const masked = assetOf(read(path));
+  assert.ok(masked && masked !== newAsset && masked !== oldAsset, 'the mask must change the screenshot');
+  const maskedManual = read(path);
+  generate('Save','normal','red',{MASK:'1'});
+  assert.equal(read(path), maskedManual);
 
   writeFileSync(join(dir,'playwright.config.ts'), "export default {retries:1,use:{channel:process.env.BOOM_BROWSER_CHANNEL}}");
   generate(label,'retry');
