@@ -54,7 +54,7 @@ npx boom-doc export manual/manual.md manual/guide.pdf
 npx boom-doc export manual/manual.md manual/guide.docx
 ```
 
-変換時に埋め込める画像は生成されたPNGです。PDF出力にMicrosoft Edgeを使う場合は環境変数 `BOOM_BROWSER_CHANNEL` を `msedge` に設定します。
+変換時に埋め込める画像は生成されたPNGです。PDFとWordはA4・余白20mmで出力し、縦長の画像は手順の文と同じページに収まるよう高さ160mmまで縮小します。HTMLはスマートフォンの画面幅でも横にスクロールせずに読めます。Wordの本文フォントは游ゴシックを指定します。PDF出力にMicrosoft Edgeを使う場合は環境変数 `BOOM_BROWSER_CHANNEL` を `msedge` に設定します。
 
 ## 開発・ライセンス
 

@@ -15,7 +15,7 @@
   "type": "module",
   "scripts": {
     "prepack": "node scripts/build.mjs",
-    "test": "tsc -p tests && node --test tests/reporter.test.ts tests/release.test.ts",
+    "test": "tsc -p tests && node --test tests/reporter.test.ts tests/export.test.ts tests/release.test.ts",
     "manual": "node src/cli.ts"
   },
   "files": [
