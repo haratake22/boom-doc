@@ -108,7 +108,7 @@ test('PDF text copies as the written kanji, not as look-alike radicals', async t
   const start = Number(/startxref\n(\d+)\n%%EOF\n$/.exec(text)?.[1]);
   assert.equal(text.slice(start, start + 5), 'xref\n');
   const entries = [...text.slice(start, text.indexOf('trailer', start)).matchAll(/(\d+) 1\n(\d{10}) 00000 n\r\n/g)];
-  assert.ok(entries.length > 0, 'the ToUnicode maps were rewritten');
+  assert.ok(entries.length > 0, 'no radical was rewritten: install a CJK font such as Noto Sans CJK JP');
   for (const [, number, offset] of entries)
     assert.equal(text.slice(Number(offset), Number(offset) + number.length + 6), number + ' 0 obj');
 
