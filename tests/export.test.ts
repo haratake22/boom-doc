@@ -93,3 +93,28 @@ test('exported pages keep long Japanese text, long links and tall screenshots in
   for (const [cx, cy] of extents) assert.ok(cx <= 570 * emuPerPixel && cy <= 605 * emuPerPixel, `Word image ${cx}x${cy}`);
   assert.ok(Math.abs(extents[1][0] / extents[1][1] - 390 / 2400) < 0.01, 'tall image keeps its ratio');
 });
+
+test('PDF text copies as the written kanji, not as look-alike radicals', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'boom-pdf-text-'));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  // A CJK font draws 長 and the radical ⻑ with one glyph; the source also writes the radical ⽊ itself.
+  const sentence = '長い用語を使用します。見る、言う、走る、金、門、食べる、高い、黒い、黄色、龍、鬼、骨、鳥。部首⽊。';
+  writeFileSync(join(dir, 'manual.md'), '# 操作マニュアル\n\n' + sentence + '\n');
+  execFileSync(process.execPath, ['src/cli.ts', 'export', join(dir, 'manual.md'), join(dir, 'out.pdf')], {stdio:'pipe'});
+  const bytes = readFileSync(join(dir, 'out.pdf'));
+
+  // The fix is an incremental update: every new cross-reference entry points at its object.
+  const text = bytes.toString('latin1');
+  const start = Number(/startxref\n(\d+)\n%%EOF\n$/.exec(text)?.[1]);
+  assert.equal(text.slice(start, start + 5), 'xref\n');
+  const entries = [...text.slice(start, text.indexOf('trailer', start)).matchAll(/(\d+) 1\n(\d{10}) 00000 n\r\n/g)];
+  assert.ok(entries.length > 0, 'no radical was rewritten: install a CJK font such as Noto Sans CJK JP');
+  for (const [, number, offset] of entries)
+    assert.equal(text.slice(Number(offset), Number(offset) + number.length + 6), number + ' 0 obj');
+
+  const loading = getDocument({data:new Uint8Array(bytes)});
+  t.after(() => loading.destroy());
+  const page = await (await loading.promise).getPage(1);
+  const extracted = (await page.getTextContent()).items.map(item => 'str' in item ? item.str : '').join('');
+  assert.ok(extracted.includes(sentence), 'PDF text: ' + extracted);
+});
